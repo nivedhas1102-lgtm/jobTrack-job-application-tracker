@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobTrack | Application Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">J</span> JobTrack</a>
+    <span class="tagline">Your career, organized.</span>
+  </header>
+
+  <main class="container">
+    <section class="welcome">
+      <div>
+        <p class="eyebrow">CAREER DASHBOARD</p>
+        <h1>Keep your job search<br><span>moving forward.</span></h1>
+        <p class="subtext">Track every application, stay on top of interviews, and see your progress in one place.</p>
+      </div>
+      <div class="welcome-icon">↗</div>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <section class="stats">
+      <article class="stat-card total"><p>Total applications</p><strong>{{ jobs|length }}</strong><span>All your opportunities</span></article>
+      <article class="stat-card"><p>Applied</p><strong>{{ counts['Applied'] }}</strong><span>Waiting for a response</span></article>
+      <article class="stat-card"><p>Interviews</p><strong>{{ counts['Interview'] }}</strong><span>Doors opening</span></article>
+      <article class="stat-card"><p>Selected</p><strong>{{ counts['Selected'] }}</strong><span>Great progress!</span></article>
+    </section>
+
+    <section class="content-grid">
+      <section class="panel form-panel">
+        <div class="section-heading"><div><p class="eyebrow">NEW OPPORTUNITY</p><h2>Add application</h2></div><span class="plus">+</span></div>
+        <form action="{{ url_for('add_job') }}" method="POST">
+          <label>Company name<input name="company" placeholder="e.g. Google" required></label>
+          <label>Job role<input name="role" placeholder="e.g. Python Developer" required></label>
+          <label>Applied date<input type="date" name="applied_date" required></label>
+          <label>Status<select name="status">{% for status in statuses %}<option>{{ status }}</option>{% endfor %}</select></label>
+          <label>Notes <span class="optional">(optional)</span><textarea name="notes" rows="3" placeholder="Recruiter details, follow-up date..."></textarea></label>
+          <button class="primary-btn" type="submit">Add application <span>→</span></button>
+        </form>
+      </section>
+
+      <section class="panel applications-panel">
+        <div class="section-heading list-heading"><div><p class="eyebrow">YOUR PIPELINE</p><h2>Applications</h2></div><span class="count-pill">{{ jobs|length }} tracked</span></div>
+        {% if jobs %}
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>COMPANY / ROLE</th><th>DATE</th><th>STATUS</th><th>ACTION</th></tr></thead>
+              <tbody>
+              {% for job in jobs %}
+                <tr>
+                  <td><strong>{{ job.company }}</strong><small>{{ job.role }}</small>{% if job.notes %}<small class="notes">{{ job.notes }}</small>{% endif %}</td>
+                  <td>{{ job.applied_date }}</td>
+                  <td>
+                    <form class="status-form" action="{{ url_for('update_job', job_id=job.id) }}" method="POST">
+                      <select name="status" class="status-select {{ job.status|lower }}" onchange="this.form.submit()">
+                        {% for status in statuses %}<option value="{{ status }}" {% if job.status == status %}selected{% endif %}>{{ status }}</option>{% endfor %}
+                      </select>
+                    </form>
+                  </td>
+                  <td><form action="{{ url_for('delete_job', job_id=job.id) }}" method="POST" onsubmit="return confirm('Delete this application?')"><button class="delete-btn" aria-label="Delete application">×</button></form></td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty"><div class="empty-icon">▤</div><h3>No applications yet</h3><p>Add your first job application using the form.</p></div>
+        {% endif %}
+      </section>
+    </section>
+    <footer>Built with Flask · Python · SQLite <span>Stay consistent. Your next opportunity is closer.</span></footer>
+  </main>
+</body>
+</html>
